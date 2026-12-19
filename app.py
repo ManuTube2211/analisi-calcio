@@ -185,6 +185,15 @@ st.markdown("""
         .match-core-wrap { height:100px; }
         .match-core { width:66px; height:66px; }
     }
+    /* ===== SFONDO BIANCO ===== */
+    .stApp { background: #ffffff !important; color: #0f172a !important; }
+    [data-testid="stHeader"] { background: rgba(255,255,255,.92) !important; }
+    [data-testid="stSidebar"] { background: #f8fafc !important; border-right: 1px solid #e2e8f0 !important; }
+    h1, h2, h3, p, span, label, li { color: #0f172a !important; }
+    [data-testid="stCaptionContainer"], .stCaption, small { color: #475569 !important; }
+    .hero { background: linear-gradient(105deg, #eff6ff, #ffffff) !important; border: 1px solid #bfdbfe !important; box-shadow: none !important; }
+    .hero h1 { color: #0c2d48 !important; text-shadow: none !important; }
+    .hero p { color: #334155 !important; }
 </style>
 """, unsafe_allow_html=True)
 st.markdown('<div class="matchscope-title">MatchScope</div>', unsafe_allow_html=True)
