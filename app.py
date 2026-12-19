@@ -89,6 +89,10 @@ st.markdown("""
     .pick:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 34px rgba(255,202,46,.22); }
     [data-testid="stMetric"] { animation: fadeSlide .6s ease-out; transition: transform .25s ease; }
     [data-testid="stMetric"]:hover { transform: translateY(-3px); }
+    .stApp { background: radial-gradient(circle at 15% 0%, rgba(0,229,255,.16), transparent 34%), radial-gradient(circle at 85% 10%, rgba(255,0,200,.12), transparent 30%), radial-gradient(circle at 50% -15%, #183d58 0, #091522 42%, #030711 80%) !important; }
+    .hero { border: 1px solid rgba(0,229,255,.55) !important; backdrop-filter: blur(8px); }
+    h1, h2, h3 { text-shadow: 0 0 14px rgba(0,229,255,.35); }
+    [data-testid="stDataFrame"] { border: 1px solid rgba(0,229,255,.35); border-radius: 14px; box-shadow: 0 0 24px rgba(0,229,255,.10); }
     .hero-kicker { color:#ffd54a !important; font-size:.72rem !important; font-weight:800; letter-spacing:.16em; margin:0 0 .3rem !important; }
     .control-note { color:#a8b4c2; font-size:.84rem; margin:-.3rem 0 .8rem; }
     .home-tab-title { color:#ffe780; font-size:1.15rem; font-weight:800; letter-spacing:.045em; margin:.45rem 0 .15rem; }
@@ -509,9 +513,9 @@ with tab1:
 
     def highlight_selected(row):
         if row["Squadra"] == selected_home:
-            return ["background-color: rgba(255, 193, 7, 0.35); font-weight: 700"] * len(row)
+            return ["background-color: #ffd54a; color: #07111f; font-weight: 800"] * len(row)
         if row["Squadra"] == selected_away:
-            return ["background-color: rgba(79, 125, 157, 0.45); font-weight: 700"] * len(row)
+            return ["background-color: #4f9dd9; color: #07111f; font-weight: 800"] * len(row)
         return [""] * len(row)
 
     standings = table.copy()
@@ -561,6 +565,46 @@ with tab1:
     with away_col:
         st.markdown("**✈️ Classifica trasferta**")
         st.dataframe(away_table.rename(columns=rename_map).style.format({"Punti a partita": "{:.2f}"}).apply(highlight_selected, axis=1), use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("🚀 Classifica animata")
+    st.caption("Premi play: i punti si accumulano giornata dopo giornata.")
+    race = df.sort_values("date").copy()
+    teams_all = sorted(set(race.home_team) | set(race.away_team))
+    points = {t: 0 for t in teams_all}
+    frames = []
+    matchdays = sorted(race.date.dt.date.unique())
+    for day in matchdays:
+        for _, m in race[race.date.dt.date == day].iterrows():
+            if m.home_score > m.away_score: points[m.home_team] += 3
+            elif m.home_score < m.away_score: points[m.away_team] += 3
+            else: points[m.home_team] += 1; points[m.away_team] += 1
+        ordered = sorted(points.items(), key=lambda kv: kv[1])
+        frames.append(go.Frame(name=str(day), data=[go.Bar(x=[v for _, v in ordered], y=[k for k, _ in ordered], orientation="h", marker_color="#00e5ff")]))
+    first = frames[0].data[0] if frames else go.Bar()
+    race_fig = go.Figure(data=[first], frames=frames)
+    race_fig.update_layout(height=560, margin=dict(l=0, r=20, t=30, b=0), xaxis_title="Punti",
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+        updatemenus=[dict(type="buttons", buttons=[dict(label="▶ Play", method="animate", args=[None, dict(frame=dict(duration=350, redraw=True), fromcurrent=True)])])],
+        sliders=[dict(steps=[dict(method="animate", args=[[f.name], dict(mode="immediate", frame=dict(duration=0, redraw=True))], label=f.name) for f in frames])])
+    st.plotly_chart(race_fig, use_container_width=True)
+
+    st.subheader("🧊 Volume 3D: tiri, tiri in porta, corner")
+    st.caption("Ogni squadra è un punto nello spazio: più è in alto a destra, più produce. Trascina per ruotare.")
+    vol_fig = go.Figure(go.Scatter3d(
+        x=standings["ShotsF_pG"], y=standings["CornersF_pG"], z=standings["StF_pG"],
+        mode="markers+text", text=standings["team"], textposition="top center",
+        marker=dict(size=8, color=standings["Pts"], colorscale=[[0, "#1d4e6b"], [0.6, "#00e5ff"], [1, "#ffe780"]], colorbar=dict(title="Punti"), opacity=0.9),
+        hovertemplate="%{text}<br>Tiri: %{x:.1f}<br>Corner: %{y:.1f}<br>Tiri in porta: %{z:.1f}<extra></extra>",
+    ))
+    vol_fig.update_layout(height=560, margin=dict(l=0, r=0, t=10, b=0),
+        scene=dict(xaxis_title="Media tiri fatti", yaxis_title="Media corner fatti", zaxis_title="Media tiri in porta",
+            camera=dict(eye=dict(x=1.5, y=-1.5, z=0.9)),
+            xaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
+            yaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
+            zaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c")),
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(vol_fig, use_container_width=True)
 
 # ========== TAB 2: Previsioni ==========
 with tab2:
@@ -783,29 +827,6 @@ with tab2:
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
         )
         st.plotly_chart(score_fig, use_container_width=True)
-
-        st.subheader("🌌 Mappa 3D dei risultati esatti")
-        st.caption("Ogni picco è un risultato esatto: più è alto e luminoso, più è probabile. Trascina per ruotare, rotella per zoomare.")
-        surface_fig = go.Figure(go.Surface(
-            z=P[:7, :7] * 100,
-            x=list(range(7)), y=list(range(7)),
-            colorscale=[[0, "#07111f"], [0.35, "#1d4e6b"], [0.7, "#c58b10"], [1, "#ffe780"]],
-            colorbar=dict(title="Probabilità %"),
-            hovertemplate=f"{pred_home} %{{y}} – %{{x}} {pred_away}<br>Probabilità: %{{z:.1f}}%<extra></extra>",
-        ))
-        surface_fig.update_layout(
-            height=520, margin=dict(l=0, r=0, t=10, b=0),
-            scene=dict(
-                xaxis_title=f"Gol {pred_away}", yaxis_title=f"Gol {pred_home}", zaxis_title="Probabilità %",
-                camera=dict(eye=dict(x=1.45, y=-1.45, z=0.95)),
-                xaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
-                yaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
-                zaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
-            ),
-            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-        )
-        st.plotly_chart(surface_fig, use_container_width=True)
-
 
 # ========== TAB 3: Scheda Squadra ==========
 with tab3:
