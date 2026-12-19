@@ -28,6 +28,7 @@ from analysis import (
     selection_value,
     blend_with_market,
     data_quality_report,
+    compute_home_away_tables,
 )
 
 st.set_page_config(page_title="MatchScope", page_icon="⚽", layout="wide")
@@ -512,6 +513,18 @@ with tab1:
     )
     st.dataframe(standings_style, use_container_width=True, hide_index=True)
     st.caption("Punti in evidenza · PG = partite giocate · DR = differenza reti. Scorri per tiri, corner e altre statistiche.")
+
+    st.divider()
+    st.subheader("Classifiche casa e trasferta")
+    home_table, away_table = compute_home_away_tables(df)
+    home_col, away_col = st.columns(2)
+    rename_map = {"Pos": "Pos.", "team": "Squadra", "Pts": "Punti", "GP": "PG", "W": "V", "D": "N", "L": "P", "GF": "GF", "GA": "GS", "GD": "DR", "PPG": "PPG"}
+    with home_col:
+        st.markdown("**🏠 Classifica casa**")
+        st.dataframe(home_table.rename(columns=rename_map).style.format({"PPG": "{:.2f}"}), use_container_width=True, hide_index=True)
+    with away_col:
+        st.markdown("**✈️ Classifica trasferta**")
+        st.dataframe(away_table.rename(columns=rename_map).style.format({"PPG": "{:.2f}"}), use_container_width=True, hide_index=True)
 
 # ========== TAB 2: Previsioni ==========
 with tab2:

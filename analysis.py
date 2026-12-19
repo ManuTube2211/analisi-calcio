@@ -773,3 +773,27 @@ def data_quality_report(df: pd.DataFrame) -> Dict[str, object]:
     return {"matches": len(df), "duplicates": dup, "missing_xg_cells": missing_xg,
             "latest_date": str(df["date"].max().date()) if len(df) else None,
             "teams": int(len(set(df.home_team) | set(df.away_team)))}
+
+
+def compute_home_away_tables(df: pd.DataFrame, schema: PointSchema = PointSchema()):
+    """Classifiche separate casa e trasferta, stessa struttura della totale."""
+    home_only = df.copy()
+    # compute_table su sottoinsiemi: per la casa servono solo righe home,
+    # ma la funzione usa entrambe le colonne; costruiamo viste dedicate.
+    def _table(rows):
+        g = rows.groupby("team", as_index=False).agg(
+            GP=("gf", "count"), W=("W", "sum"), D=("D", "sum"), L=("L", "sum"),
+            GF=("gf", "sum"), GA=("ga", "sum"))
+        g["GD"] = g["GF"] - g["GA"]
+        g["Pts"] = g["W"] * schema.win + g["D"] * schema.draw + g["L"] * schema.loss
+        g["PPG"] = g["Pts"] / g["GP"].replace(0, 1)
+        g = g.sort_values(["Pts", "GD", "GF"], ascending=False).reset_index(drop=True)
+        g.insert(0, "Pos", range(1, len(g) + 1))
+        return g
+    home_rows = pd.DataFrame({"team": df.home_team, "gf": df.home_score, "ga": df.away_score})
+    away_rows = pd.DataFrame({"team": df.away_team, "gf": df.away_score, "ga": df.home_score})
+    for rows in (home_rows, away_rows):
+        rows["W"] = (rows.gf > rows.ga).astype(int)
+        rows["D"] = (rows.gf == rows.ga).astype(int)
+        rows["L"] = (rows.gf < rows.ga).astype(int)
+    return _table(home_rows), _table(away_rows)
