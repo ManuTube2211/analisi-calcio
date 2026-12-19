@@ -82,6 +82,13 @@ st.markdown("""
         box-shadow: 0 0 34px rgba(255, 202, 46, .10), inset 0 1px rgba(255,255,255,.05); }
     .hero h1 { margin: 0; color: #ffe780; font-size: 2.5rem; letter-spacing: .02em; text-shadow: 0 0 15px rgba(255, 213, 74, .36); }
     .hero p { margin: .4rem 0 0; color: #d1dae4; font-size: 1.02rem; }
+    @keyframes heroGlow { 0% { box-shadow: 0 0 24px rgba(255,202,46,.10); } 50% { box-shadow: 0 0 54px rgba(255,202,46,.28); } 100% { box-shadow: 0 0 24px rgba(255,202,46,.10); } }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .hero { animation: heroGlow 5s ease-in-out infinite, fadeSlide .8s ease-out; }
+    .pick { animation: fadeSlide .7s ease-out; transition: transform .25s ease, box-shadow .25s ease; }
+    .pick:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 34px rgba(255,202,46,.22); }
+    [data-testid="stMetric"] { animation: fadeSlide .6s ease-out; transition: transform .25s ease; }
+    [data-testid="stMetric"]:hover { transform: translateY(-3px); }
     .hero-kicker { color:#ffd54a !important; font-size:.72rem !important; font-weight:800; letter-spacing:.16em; margin:0 0 .3rem !important; }
     .control-note { color:#a8b4c2; font-size:.84rem; margin:-.3rem 0 .8rem; }
     .home-tab-title { color:#ffe780; font-size:1.15rem; font-weight:800; letter-spacing:.045em; margin:.45rem 0 .15rem; }
@@ -776,6 +783,29 @@ with tab2:
             plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
         )
         st.plotly_chart(score_fig, use_container_width=True)
+
+        st.subheader("🌌 Mappa 3D dei risultati esatti")
+        st.caption("Ogni picco è un risultato esatto: più è alto e luminoso, più è probabile. Trascina per ruotare, rotella per zoomare.")
+        surface_fig = go.Figure(go.Surface(
+            z=P[:7, :7] * 100,
+            x=list(range(7)), y=list(range(7)),
+            colorscale=[[0, "#07111f"], [0.35, "#1d4e6b"], [0.7, "#c58b10"], [1, "#ffe780"]],
+            colorbar=dict(title="Probabilità %"),
+            hovertemplate=f"{pred_home} %{{y}} – %{{x}} {pred_away}<br>Probabilità: %{{z:.1f}}%<extra></extra>",
+        ))
+        surface_fig.update_layout(
+            height=520, margin=dict(l=0, r=0, t=10, b=0),
+            scene=dict(
+                xaxis_title=f"Gol {pred_away}", yaxis_title=f"Gol {pred_home}", zaxis_title="Probabilità %",
+                camera=dict(eye=dict(x=1.45, y=-1.45, z=0.95)),
+                xaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
+                yaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
+                zaxis=dict(backgroundcolor="rgba(7,17,31,0.6)", gridcolor="#25445c"),
+            ),
+            plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(surface_fig, use_container_width=True)
+
 
 # ========== TAB 3: Scheda Squadra ==========
 with tab3:
