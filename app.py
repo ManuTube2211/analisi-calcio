@@ -230,6 +230,10 @@ st.markdown("""
     a { color: #67e8f9 !important; }
     [data-testid="stSidebar"] * { color: #e8f6ff !important; }
     [data-testid="stSidebar"] input { color: #07111f !important; }
+    /* ===== TABELLE BIANCHE LEGGIBILI ===== */
+    [data-testid="stDataFrame"] { background: #ffffff !important; }
+    [data-testid="stDataFrame"] * { color: #0f172a !important; background-color: transparent !important; }
+    [data-testid="stDataFrame"] [role="columnheader"] { background: #e0f2fe !important; color: #0c2d48 !important; font-weight: 800 !important; }
 </style>
 """, unsafe_allow_html=True)
 st.markdown('<div class="matchscope-title">MatchScope</div>', unsafe_allow_html=True)
