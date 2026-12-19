@@ -495,36 +495,65 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # ========== TAB 1: Classifica ==========
 with tab1:
     st.subheader("Classifica totale e Statistiche")
-    primary_columns = ["Pos", "team", "Pts", "GP", "W", "D", "L", "GF", "GA", "GD", "PPG", "WinRate"]
-    ordered_columns = [column for column in primary_columns if column in table.columns]
-    ordered_columns.extend(
-        column for column in table.columns
-        if column not in ordered_columns and "red" not in column.casefold() and "ross" not in column.casefold()
-    )
-    standings_view = table[ordered_columns].rename(columns={
-        "Pos": "Pos.", "team": "Squadra", "Pts": "Punti", "GP": "PG",
-        "W": "V", "D": "N", "L": "P", "GF": "GF", "GA": "GS",
-        "GD": "DR", "PPG": "PPG", "WinRate": "Vittorie %",
+    selected_home = st.session_state.get("pred_home")
+    selected_away = st.session_state.get("pred_away")
+    if selected_home and selected_away and selected_home != selected_away:
+        st.caption(f"Squadre selezionate nei pronostici: 🏠 {selected_home} (casa, evidenziata in oro) · ✈️ {selected_away} (trasferta, evidenziata in azzurro)")
+
+    def highlight_selected(row):
+        if row["Squadra"] == selected_home:
+            return ["background-color: rgba(255, 193, 7, 0.35); font-weight: 700"] * len(row)
+        if row["Squadra"] == selected_away:
+            return ["background-color: rgba(79, 125, 157, 0.45); font-weight: 700"] * len(row)
+        return [""] * len(row)
+
+    standings = table.copy()
+    standings["Cartellini medi"] = standings["Yellow"] / standings["GP"].replace(0, 1)
+    standings_view = pd.DataFrame({
+        "Posizione": standings["Pos"],
+        "Squadra": standings["team"],
+        "Punti": standings["Pts"],
+        "Partite giocate": standings["GP"],
+        "Vittorie": standings["W"],
+        "Pareggi": standings["D"],
+        "Sconfitte": standings["L"],
+        "Gol fatti": standings["GF"],
+        "Gol subiti": standings["GA"],
+        "Differenza reti": standings["GD"],
+        "Punti a partita": standings["PPG"],
+        "Percentuale vittorie": standings["WinRate"],
+        "Media tiri fatti": standings["ShotsF_pG"],
+        "Media tiri subiti": standings["ShotsA_pG"],
+        "Media tiri in porta fatti": standings["StF_pG"],
+        "Media tiri in porta subiti": standings["StA_pG"],
+        "Media corner fatti": standings["CornersF_pG"],
+        "Media corner subiti": standings["CornersA_pG"],
+        "Media cartellini": standings["Cartellini medi"],
+        "Possesso medio %": standings["PossAvg"],
     })
     standings_style = standings_view.style.format({
-        "PPG": "{:.2f}", "Vittorie %": "{:.1f}%",
-    }).set_properties(
+        "Punti a partita": "{:.2f}", "Percentuale vittorie": "{:.1f}%",
+        "Media tiri fatti": "{:.1f}", "Media tiri subiti": "{:.1f}",
+        "Media tiri in porta fatti": "{:.1f}", "Media tiri in porta subiti": "{:.1f}",
+        "Media corner fatti": "{:.1f}", "Media corner subiti": "{:.1f}",
+        "Media cartellini": "{:.2f}", "Possesso medio %": "{:.1f}",
+    }).apply(highlight_selected, axis=1).set_properties(
         subset=["Punti"], **{"font-weight": "700", "color": "#8a5b00"}
     )
     st.dataframe(standings_style, use_container_width=True, hide_index=True)
-    st.caption("Punti in evidenza · PG = partite giocate · DR = differenza reti. Scorri per tiri, corner e altre statistiche.")
+    st.caption("Punti in evidenza · Scorri in orizzontale per medie di tiri, corner e cartellini.")
 
     st.divider()
     st.subheader("Classifiche casa e trasferta")
     home_table, away_table = compute_home_away_tables(df)
     home_col, away_col = st.columns(2)
-    rename_map = {"Pos": "Pos.", "team": "Squadra", "Pts": "Punti", "GP": "PG", "W": "V", "D": "N", "L": "P", "GF": "GF", "GA": "GS", "GD": "DR", "PPG": "PPG"}
+    rename_map = {"Pos": "Posizione", "team": "Squadra", "Pts": "Punti", "GP": "Partite giocate", "W": "Vittorie", "D": "Pareggi", "L": "Sconfitte", "GF": "Gol fatti", "GA": "Gol subiti", "GD": "Differenza reti", "PPG": "Punti a partita"}
     with home_col:
         st.markdown("**🏠 Classifica casa**")
-        st.dataframe(home_table.rename(columns=rename_map).style.format({"PPG": "{:.2f}"}), use_container_width=True, hide_index=True)
+        st.dataframe(home_table.rename(columns=rename_map).style.format({"Punti a partita": "{:.2f}"}).apply(highlight_selected, axis=1), use_container_width=True, hide_index=True)
     with away_col:
         st.markdown("**✈️ Classifica trasferta**")
-        st.dataframe(away_table.rename(columns=rename_map).style.format({"PPG": "{:.2f}"}), use_container_width=True, hide_index=True)
+        st.dataframe(away_table.rename(columns=rename_map).style.format({"Punti a partita": "{:.2f}"}).apply(highlight_selected, axis=1), use_container_width=True, hide_index=True)
 
 # ========== TAB 2: Previsioni ==========
 with tab2:
