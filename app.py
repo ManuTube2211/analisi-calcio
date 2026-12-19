@@ -196,6 +196,25 @@ st.markdown("""
         .match-core-wrap { height:100px; }
         .match-core { width:66px; height:66px; }
     }
+    /* ===== TEMA 3000 ===== */
+    @keyframes bgShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    @keyframes floaty { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+    @keyframes shine { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+    .stApp { background: linear-gradient(120deg, #020617, #0b1030, #1a0533, #03202e, #020617) !important; background-size: 300% 300% !important; animation: bgShift 18s ease infinite !important; color: #e0f2fe !important; }
+    .matchscope-title { font-size: 3.4rem !important; font-weight: 900 !important; letter-spacing: .06em !important; text-transform: uppercase !important;
+        background: linear-gradient(90deg, #00e5ff, #7c4dff, #ff00c8, #ffe780, #00e5ff) !important; background-size: 200% auto !important;
+        -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; animation: shine 6s linear infinite !important; text-align: center !important; }
+    .match-core { animation: floaty 5s ease-in-out infinite !important; filter: drop-shadow(0 0 22px rgba(0,229,255,.65)) !important; }
+    h1, h2, h3, [data-testid="stMarkdownContainer"] h2, [data-testid="stMarkdownContainer"] h3 { color: #a5f3fc !important; text-shadow: 0 0 18px rgba(0,229,255,.55) !important; }
+    .stTabs [data-baseweb="tab-list"] { background: rgba(8,15,40,.75) !important; border: 1px solid rgba(0,229,255,.4) !important; border-radius: 16px !important; padding: 6px !important; backdrop-filter: blur(10px) !important; }
+    .stTabs [data-baseweb="tab"] { color: #bae6fd !important; border-radius: 12px !important; font-weight: 700 !important; }
+    .stTabs [aria-selected="true"] { background: linear-gradient(90deg, rgba(0,229,255,.35), rgba(255,0,200,.35)) !important; color: #ffffff !important; box-shadow: 0 0 18px rgba(0,229,255,.45) !important; }
+    [data-testid="stMetric"], .pick, .news-card, .standing-panel { background: rgba(10,18,48,.72) !important; border: 1px solid rgba(0,229,255,.45) !important; border-radius: 18px !important; backdrop-filter: blur(10px) !important; box-shadow: 0 10px 34px rgba(0,0,0,.45), inset 0 0 24px rgba(0,229,255,.07) !important; color: #e0f2fe !important; }
+    [data-testid="stMetricValue"] { color: #ffe780 !important; text-shadow: 0 0 14px rgba(255,213,74,.6) !important; }
+    [data-testid="stDataFrame"] { border: 1px solid rgba(0,229,255,.5) !important; border-radius: 16px !important; box-shadow: 0 0 30px rgba(0,229,255,.16) !important; }
+    .stButton button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"] { background: linear-gradient(90deg, #00b8d9, #7c4dff, #ff00c8) !important; color: white !important; border: 0 !important; border-radius: 999px !important; font-weight: 800 !important; box-shadow: 0 0 20px rgba(124,77,255,.55) !important; transition: transform .2s ease !important; }
+    .stButton button:hover { transform: scale(1.04) !important; }
+    [data-testid="stSidebar"] { background: rgba(3,7,24,.92) !important; border-right: 1px solid rgba(0,229,255,.4) !important; }
 </style>
 """, unsafe_allow_html=True)
 st.markdown('<div class="matchscope-title">MatchScope</div>', unsafe_allow_html=True)
