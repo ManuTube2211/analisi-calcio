@@ -347,7 +347,7 @@ def dixon_coles_matrix(
     P = np.outer(px, py)
  
     corr = np.ones_like(P)
-    if 0 <= rho <= 0.25:
+    if -0.25 <= rho <= 0.25:
         corr[0, 0] = 1 - (lam_h * lam_a) * rho
         if P.shape[1] > 1:
             corr[0, 1] = 1 + lam_h * rho
@@ -706,3 +706,70 @@ def export_excel_bytes(**tables: pd.DataFrame) -> bytes:
     buf.seek(0)
     return buf.getvalue()
  
+
+
+def backtest_walk_forward(df: pd.DataFrame, min_history: int = 60, rho: float = 0.05) -> Dict[str, object]:
+    """Verifica onesta: ogni pronostico usa solo partite precedenti."""
+    games = df.sort_values("date").reset_index(drop=True)
+    rows = []
+    for index in range(min_history, len(games)):
+        history, match = games.iloc[:index], games.iloc[index]
+        gd = predict_goals_distribution(history, match["home_team"], match["away_team"], rho=rho)
+        p = predict_1x2_from_matrix(gd["joint"])
+        y = "1" if match["home_score"] > match["away_score"] else "X" if match["home_score"] == match["away_score"] else "2"
+        total = match["home_score"] + match["away_score"]
+        rows.append({
+            "brier": sum((p[k] - (k == y)) ** 2 for k in p),
+            "logloss": -math.log(max(p[y], 1e-9)),
+            "hit": max(p, key=p.get) == y,
+            "over_hit": (gd["ou"]["Over 2.5"] >= 0.5) == (total >= 3),
+            "gg_hit": (gd["btts"] >= 0.5) == (match["home_score"] > 0 and match["away_score"] > 0),
+        })
+    if not rows:
+        return {"matches": 0}
+    r = pd.DataFrame(rows)
+    return {"matches": len(r), "hit_rate": float(r.hit.mean()), "brier": float(r.brier.mean()),
+            "logloss": float(r.logloss.mean()), "over_accuracy": float(r.over_hit.mean()),
+            "gg_accuracy": float(r.gg_hit.mean())}
+
+
+def volume_threshold_probs(expected: float, lines=(0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5)) -> Dict[str, float]:
+    """Probabilita Over per soglie di tiri/corner dato l'atteso di volume."""
+    lam = max(float(expected), 0.01)
+    out = {}
+    for line in lines:
+        k = int(math.floor(line))
+        cdf = sum(math.exp(-lam) * lam ** i / math.factorial(i) for i in range(k + 1))
+        out[f"Over {line}"] = 1.0 - cdf
+    return out
+
+
+def implied_probs_no_margin(odds: Dict[str, float]) -> Dict[str, float]:
+    """Probabilita implicite ripulite dal margine del bookmaker."""
+    inv = {k: 1.0 / v for k, v in odds.items() if v and v > 1}
+    total = sum(inv.values()) or 1.0
+    return {k: v / total for k, v in inv.items()}
+
+
+def selection_value(probability: float, odds: float) -> Dict[str, float]:
+    """Quota equa, valore atteso e soglia minima per una selezione."""
+    p = float(np.clip(probability, 0.001, 0.999))
+    return {"fair_odds": 1.0 / p, "ev": p * odds - 1.0, "min_odds": 1.0 / p}
+
+
+def blend_with_market(model_probs: Dict[str, float], odds: Dict[str, float], model_weight: float = 0.6) -> Dict[str, float]:
+    """Miscela probabilita modello e mercato ripulito dal margine."""
+    market = implied_probs_no_margin(odds)
+    w = float(np.clip(model_weight, 0.0, 1.0))
+    blended = {k: w * model_probs.get(k, 0.0) + (1 - w) * market.get(k, 0.0) for k in model_probs}
+    total = sum(blended.values()) or 1.0
+    return {k: v / total for k, v in blended.items()}
+
+
+def data_quality_report(df: pd.DataFrame) -> Dict[str, object]:
+    """Controlli base: duplicati, xG mancanti, ultima data disponibile."""
+    dup = int(df.duplicated(subset=["date", "home_team", "away_team"]).sum())
+    missing_xg = int(df[["home_xg", "away_xg"]].isna().sum().sum()) if "home_xg" in df else None
+    return {"matches": len(df), "duplicates": dup, "missing_xg_cells": missing_xg,
+            "latest_date": str(df["date"].max().date()) if len(df) else None,
+            "teams": int(len(set(df.home_team) | set(df.away_team)))}
