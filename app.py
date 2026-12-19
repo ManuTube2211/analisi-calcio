@@ -23,6 +23,11 @@ from analysis import (
     match_recommendations,
     fetch_match_news,
     fetch_live_standings,
+    backtest_walk_forward,
+    volume_threshold_probs,
+    selection_value,
+    blend_with_market,
+    data_quality_report,
 )
 
 st.set_page_config(page_title="MatchScope", page_icon="⚽", layout="wide")
@@ -634,6 +639,20 @@ with tab2:
                         f"{pred_away}: **{away_estimate:.1f}**"
                     )
 
+        if available_volume_metrics:
+            st.subheader("🎯 Soglie tiri, tiri in porta e corner")
+            st.caption("Probabilità Over per soglia dagli attesi volume. Confronta con le quote: sotto la quota equa (1/probabilità) è sottopagata.")
+            threshold_rows = []
+            for label, home_column, away_column in available_volume_metrics:
+                h_est, a_est = estimate_match_volume(df, pred_home, pred_away, home_column, away_column)
+                for team, est in [(pred_home, h_est), (pred_away, a_est), ("Totale", h_est + a_est)]:
+                    probs = volume_threshold_probs(est)
+                    row = {"Statistica": label.replace(" previsti", ""), "Squadra": team, "Atteso": round(est, 1)}
+                    for line in [2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5]:
+                        row[f"Over {line}"] = f"{probs[f'Over {line}']*100:.0f}%"
+                    threshold_rows.append(row)
+            st.dataframe(pd.DataFrame(threshold_rows), use_container_width=True, hide_index=True)
+
         st.subheader("📊 Probabilità mercati gol")
         ou_dict = gd["ou"]
         ou_labels = list(ou_dict.keys())
@@ -661,6 +680,26 @@ with tab2:
         btts = float(gd.get("btts", 0.0))
         btts_pct = btts * 100
         st.metric("Probabilità BTTS (entrambe segnano)", f"{btts_pct:.1f}%")
+
+        st.divider()
+        st.subheader("💶 Quote e valore")
+        st.caption("Inserisci le quote del tuo bookmaker: MatchScope calcola quota equa, valore atteso e miscela col mercato. Sotto la quota equa la selezione è sottopagata.")
+        odds_cols = st.columns(5)
+        odds_inputs = {}
+        for col, label, key in zip(odds_cols, ["Quota 1", "Quota X", "Quota 2", "Quota Over 2.5", "Quota Goal"], ["1", "X", "2", "over", "gg"]):
+            with col:
+                odds_inputs[key] = st.number_input(label, min_value=1.01, value=2.00, step=0.01, key=f"odds_{key}")
+        probs_for_value = {"1": oneXtwo["1"], "X": oneXtwo["X"], "2": oneXtwo["2"], "over": gd["ou"]["Over 2.5"], "gg": gd["btts"]}
+        value_rows = []
+        for key, label in [("1", "1"), ("X", "X"), ("2", "2"), ("over", "Over 2.5"), ("gg", "Goal")]:
+            v = selection_value(probs_for_value[key], odds_inputs[key])
+            value_rows.append({"Selezione": label, "Probabilità modello": f"{probs_for_value[key]*100:.1f}%",
+                               "Quota bookmaker": f"{odds_inputs[key]:.2f}", "Quota equa": f"{v['fair_odds']:.2f}",
+                               "Valore atteso": f"{v['ev']*100:+.1f}%",
+                               "Giudizio": "Valore" if v["ev"] > 0.03 else "In linea" if v["ev"] >= -0.03 else "Sottopagata"})
+        st.dataframe(pd.DataFrame(value_rows), use_container_width=True, hide_index=True)
+        blended = blend_with_market(oneXtwo, {"1": odds_inputs["1"], "X": odds_inputs["X"], "2": odds_inputs["2"]})
+        st.caption("Probabilità miste modello-mercato (60/40): " + " · ".join(f"{k} {v*100:.1f}%" for k, v in blended.items()))
 
         imax, jmax = np.unravel_index(np.argmax(P), P.shape)
         best_score_prob = P[imax, jmax] * 100.0
@@ -847,6 +886,22 @@ with tab4:
             "Aggiorna il CSV con i risultati conclusi: la calibrazione verrà ricalcolata automaticamente. "
             "La correzione è limitata a ±8% per evitare che una breve serie alteri il modello."
         )
+
+    st.divider()
+    st.subheader("🔎 Backtest onesto (walk-forward)")
+    st.caption("Ogni pronostico storico è calcolato solo con le partite precedenti. Brier più basso = probabilità più calibrate; 0.667 è il riferimento del caso.")
+    if st.button("Esegui backtest sul CSV caricato", key="run_backtest"):
+        with st.spinner("Verifica in corso..."):
+            bt = backtest_walk_forward(df)
+        if bt.get("matches"):
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Partite verificate", bt["matches"])
+            c2.metric("Segno azzeccato", f"{bt['hit_rate']*100:.1f}%")
+            c3.metric("Brier score", f"{bt['brier']:.3f}")
+            c4.metric("Log-loss", f"{bt['logloss']:.3f}")
+            st.caption(f"Accuratezza Over/Under 2.5: {bt['over_accuracy']*100:.1f}% · Goal/No Goal: {bt['gg_accuracy']*100:.1f}%")
+    quality = data_quality_report(df)
+    st.caption(f"Qualità dati: {quality['matches']} partite, {quality['teams']} squadre, ultima data {quality['latest_date']}, duplicati {quality['duplicates']}, celle xG mancanti {quality['missing_xg_cells']}.")
 
 # ========== TAB 5: Scalata ==========
 with tab5:
