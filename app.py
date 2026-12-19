@@ -215,6 +215,21 @@ st.markdown("""
     .stButton button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"] { background: linear-gradient(90deg, #00b8d9, #7c4dff, #ff00c8) !important; color: white !important; border: 0 !important; border-radius: 999px !important; font-weight: 800 !important; box-shadow: 0 0 20px rgba(124,77,255,.55) !important; transition: transform .2s ease !important; }
     .stButton button:hover { transform: scale(1.04) !important; }
     [data-testid="stSidebar"] { background: rgba(3,7,24,.92) !important; border-right: 1px solid rgba(0,229,255,.4) !important; }
+    /* ===== LEGGIBILITA TEMA 3000 ===== */
+    .stApp, .stApp p, .stApp span, .stApp label, .stApp li, .stApp div { color: #e8f6ff !important; }
+    [data-testid="stCaptionContainer"], .stCaption, small { color: #b9d9ee !important; }
+    [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { color: #a5f3fc !important; }
+    [data-testid="stMetricDelta"] { color: #86efac !important; }
+    input, textarea, [data-baseweb="input"] input, [data-baseweb="select"] div { color: #07111f !important; }
+    [data-baseweb="input"], [data-baseweb="select"] > div { background: #e8f6ff !important; border-radius: 10px !important; }
+    [data-testid="stDataFrame"] * { color: #e8f6ff !important; }
+    .pick-title, .pick-meta, .news-card-meta, .standing-country, .standing-head, .control-note, .home-tab-subtitle { color: #b9d9ee !important; }
+    .pick-value, .news-card-title, .standing-title, .standing-team, .standing-pts, .home-tab-title { color: #ffffff !important; }
+    div[data-testid="stAlert"] { background: rgba(8,47,73,.9) !important; border: 1px solid rgba(0,229,255,.5) !important; }
+    div[data-testid="stAlert"] * { color: #e0f2fe !important; }
+    a { color: #67e8f9 !important; }
+    [data-testid="stSidebar"] * { color: #e8f6ff !important; }
+    [data-testid="stSidebar"] input { color: #07111f !important; }
 </style>
 """, unsafe_allow_html=True)
 st.markdown('<div class="matchscope-title">MatchScope</div>', unsafe_allow_html=True)
