@@ -70,7 +70,7 @@ def normalize_df(df: pd.DataFrame) -> pd.DataFrame:
             f"Colonne trovate nel file: {list(df.columns)}"
         )
  
-    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)  # CSV in formato gg/mm/aa
  
     # 2b) Nomi squadra: rimuovo spazi extra, altrimenti "Milan" e "Milan " (con uno
     # spazio in più per un errore di battitura nel CSV) verrebbero trattate come due
